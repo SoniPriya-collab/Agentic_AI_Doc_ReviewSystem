@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DocForge AI</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            padding: 16px 30px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo {
+            width: 42px;
+            height: 42px;
+            background: white;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .header p {
+            font-size: 13px;
+            opacity: 0.85;
+        }
+
+        .history-toggle-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .history-toggle-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        /* Main layout */
+        .main-layout {
+            display: flex;
+            gap: 0;
+        }
+
+        /* History Sidebar */
+        .history-sidebar {
+            width: 300px;
+            min-width: 300px;
+            background: white;
+            height: calc(100vh - 74px);
+            overflow-y: auto;
+            border-right: 1px solid #e0e0e0;
+            display: none;
+            flex-direction: column;
+        }
+
+        .history-sidebar.open {
+            display: flex;
+        }
+
+        .sidebar-header {
+            padding: 16px;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: white;
+            z-index: 10;
+        }
+
+        .sidebar-header h3 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a73e8;
+        }
+
+        .clear-btn {
+            background: #fee2e2;
+            color: #dc2626;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .clear-btn:hover {
+            background: #fecaca;
+        }
+
+        .history-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        .history-empty div {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        /* History Item */
+        .history-item {
+            padding: 14px 16px;
+            border-bottom: 1px solid #f0f0f0;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .history-item:hover {
+            background: #f0f7ff;
+        }
+
+        .history-item.active {
+            background: #e8f0fe;
+            border-left: 3px solid #1a73e8;
+        }
+
+        .history-item-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .history-item-date {
+            font-size: 11px;
+            color: #999;
+            margin-bottom: 6px;
+        }
+
+        .history-item-preview {
+            font-size: 12px;
+            color: #666;
+            line-height: 1.4;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .history-item-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+        }
+
+        .status-pill {
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .pill-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .pill-rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .pill-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .delete-item-btn {
+            background: none;
+            border: none;
+            color: #ccc;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 0 4px;
+        }
+
+        .delete-item-btn:hover {
+            color: #e74c3c;
+        }
+
+        /* Content area */
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            height: calc(100vh - 74px);
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 24px auto;
+            padding: 0 20px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        /* Cards */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.07);
+        }
+
+        .card h2 {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            padding: 12px;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: #1a73e8;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-primary {
+            background: #1a73e8;
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            background: #1557b0;
+        }
+
+        .btn-primary:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        .btn-approve {
+            background: #27ae60;
+            color: white;
+            margin-right: 8px;
+        }
+
+        .btn-reject {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-approve:hover {
+            background: #219a52;
+        }
+
+        .btn-reject:hover {
+            background: #c0392b;
+        }
+
+        .btn-new {
+            background: #f0f7ff;
+            color: #1a73e8;
+            border: 1px solid #1a73e8;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        .btn-new:hover {
+            background: #e0eeff;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-waiting {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-idle {
+            background: #f0f2f5;
+            color: #666;
+        }
+
+        .spinner {
+            width: 15px;
+            height: 15px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* Scores */
+        .score-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 13px;
+        }
+
+        .score-badge {
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 12px;
+            background: #eee;
+            color: #555;
+        }
+
+        .score-good {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .score-bad {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Document output */
+        .doc-output {
+            background: #f8f9fa;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 16px;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 13px;
+            line-height: 1.7;
+            white-space: pre-wrap;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .approve-section {
+            display: none;
+            margin-top: 12px;
+            padding: 14px;
+            background: #e8f4fd;
+            border-radius: 8px;
+            border: 1px solid #90caf9;
+        }
+
+        .approve-section p {
+            font-size: 13px;
+            margin-bottom: 10px;
+            color: #1a73e8;
+            font-weight: 500;
+        }
+
+        /* Steps */
+        .steps {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .step {
+            flex: 1;
+            min-width: 120px;
+            text-align: center;
+            padding: 12px 8px;
+            background: #f0f7ff;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+
+        .step-icon {
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .step-title {
+            font-weight: 600;
+            color: #1a73e8;
+            margin-bottom: 3px;
+            font-size: 12px;
+        }
+
+        .step p {
+            color: #555;
+        }
+
+        .btn-download {
+            background: #6c757d;
+            color: white;
+            font-size: 13px;
+            padding: 7px 16px;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .btn-download:hover {
+            background: #545b62;
+        }
+
+        /* History viewer modal */
+        .history-viewer {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .history-viewer.open {
+            display: flex;
+        }
+
+        .viewer-box {
+            background: white;
+            border-radius: 14px;
+            width: 780px;
+            max-width: 95vw;
+            max-height: 88vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .viewer-header {
+            padding: 18px 22px;
+            background: linear-gradient(135deg, #1a73e8, #0d47a1);
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .viewer-header h3 {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .viewer-header p {
+            font-size: 12px;
+            opacity: 0.85;
+        }
+
+        .viewer-close {
+            background: rgba(255, 255, 255, 0.2);
+            border: none;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .viewer-close:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .viewer-tabs {
+            display: flex;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 0 20px;
+            background: white;
+        }
+
+        .viewer-tab {
+            padding: 12px 18px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: #666;
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+        }
+
+        .viewer-tab.active {
+            color: #1a73e8;
+            border-bottom-color: #1a73e8;
+        }
+
+        .viewer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+        }
+
+        .viewer-doc {
+            white-space: pre-wrap;
+            font-size: 13px;
+            line-height: 1.8;
+            color: #333;
+        }
+
+        .viewer-doc-styled h1,
+        .viewer-doc-styled h2 {
+            color: #1a73e8;
+            margin: 14px 0 6px;
+        }
+
+        .viewer-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .meta-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .meta-box h4 {
+            font-size: 13px;
+            color: #1a73e8;
+            margin-bottom: 10px;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            padding: 5px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .meta-row:last-child {
+            border: none;
+        }
+
+        .viewer-input-box {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 14px;
+            font-size: 13px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            color: #444;
+        }
+
+        .viewer-footer {
+            padding: 14px 20px;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .btn-sm {
+            padding: 7px 16px;
+            border: none;
+            border-radius: 7px;
+            font-size: 13px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .btn-reuse {
+            background: #1a73e8;
+            color: white;
+        }
+
+        .btn-reuse:hover {
+            background: #1557b0;
+        }
+
+        .btn-dl {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-dl:hover {
+            background: #545b62;
+        }
+
+        .btn-close-sm {
+            background: #f0f0f0;
+            color: #333;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Header -->
+    <div class="header">
+        <div class="header-left">
+            <div class="logo">📄</div>
+            <div>
+                <h1>DocForge AI</h1>
+                <p>Agentic AI Document Review System</p>
+            </div>
+        </div>
+        <button class="history-toggle-btn" onclick="toggleSidebar()">
+            📋 History (<span id="historyCount">0</span>)
+        </button>
+    </div>
+
+    <!-- Main layout -->
+    <div class="main-layout">
+
+        <!-- History Sidebar -->
+        <div class="history-sidebar" id="historySidebar">
+            <div class="sidebar-header">
+                <h3>📋 Document History</h3>
+                <button class="clear-btn" onclick="clearAllHistory()">
+                    🗑 Clear All
+                </button>
+            </div>
+            <div id="historyList">
+                <div class="history-empty">
+                    <div>📭</div>
+                    No history yet.<br>Generate your first document!
+                </div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content-area">
+            <div class="container">
+
+                <!-- Input Card -->
+                <div class="card">
+                    <h2>📝 Input</h2>
+                    <textarea id="inputText" placeholder="Enter raw notes...
+
+Example:
+Build a student attendance system.
+Teachers mark attendance on mobile.
+Students get low attendance alerts.
+Auto calculate percentage.
+Works for 50 classrooms."></textarea>
+
+                    <div id="statusBar" class="status-bar status-idle">
+                        💡 Enter input and click Generate
+                    </div>
+
+                    <button class="btn btn-primary" id="generateBtn" onclick="generateDoc()">
+                        🚀 Generate Document
+                    </button>
+
+                    <button class="btn btn-new" onclick="resetUI()">
+                        ✨ New Document
+                    </button>
+
+                    <div class="approve-section" id="approveSection">
+                        <p>✅ AI reviewed your document. Approve?</p>
+                        <button class="btn btn-approve" onclick="approveDoc(true)">
+                            ✅ Approve
+                        </button>
+                        <button class="btn btn-reject" onclick="approveDoc(false)">
+                            ❌ Reject
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Critic Score Card -->
+                <div class="card">
+                    <h2>🔍 Critic Agent Score</h2>
+                    <div class="score-row">
+                        <span>Executive Summary</span>
+                        <span class="score-badge" id="s1">—</span>
+                    </div>
+                    <div class="score-row">
+                        <span>Problem Statement</span>
+                        <span class="score-badge" id="s2">—</span>
+                    </div>
+                    <div class="score-row">
+                        <span>Success Metrics</span>
+                        <span class="score-badge" id="s3">—</span>
+                    </div>
+                    <div class="score-row">
+                        <span>User Personas</span>
+                        <span class="score-badge" id="s4">—</span>
+                    </div>
+                    <div class="score-row">
+                        <span>Functional Requirements</span>
+                        <span class="score-badge" id="s5">—</span>
+                    </div>
+                    <div class="score-row" style="border:none;margin-top:8px">
+                        <span style="font-weight:600">Total Score</span>
+                        <span class="score-badge" id="totalScore" style="font-size:14px;padding:4px 14px">
+                            — / 10
+                        </span>
+                    </div>
+                    <div style="margin-top:10px;font-size:12px;color:#666">
+                        Revisions: <strong id="revCount">0</strong>
+                    </div>
+                </div>
+
+                <!-- Document Output -->
+                <div class="card full-width">
+                    <h2>📄 Generated Document</h2>
+                    <div class="doc-output" id="docOutput">
+                        Your generated document will appear here...
+                    </div>
+                    <button class="btn btn-download" id="downloadBtn" onclick="downloadDoc()">
+                        ⬇️ Download as TXT
+                    </button>
+                </div>
+
+                <!-- How it works -->
+                <div class="card full-width">
+                    <h2>⚙️ How it works</h2>
+                    <div class="steps">
+                        <div class="step">
+                            <div class="step-icon">📝</div>
+                            <div class="step-title">1. You Input</div>
+                            <p>Raw notes or bullet points</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-icon">🤖</div>
+                            <div class="step-title">2. Writer Agent</div>
+                            <p>AI writes structured PRD</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-icon">🔍</div>
+                            <div class="step-title">3. Critic Agent</div>
+                            <p>AI scores the document</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-icon">🔁</div>
+                            <div class="step-title">4. Auto Revision</div>
+                            <p>Rewrites if score is low</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-icon">👤</div>
+                            <div class="step-title">5. You Approve</div>
+                            <p>Human-in-the-loop gate</p>
+                        </div>
+                        <div class="step">
+                            <div class="step-icon">✅</div>
+                            <div class="step-title">6. Done!</div>
+                            <p>Saved to history</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- History Viewer Modal -->
+    <div class="history-viewer" id="historyViewer">
+        <div class="viewer-box">
+            <div class="viewer-header">
+                <div>
+                    <h3 id="viewerTitle">Document Title</h3>
+                    <p id="viewerDate">Generated on —</p>
+                </div>
+                <button class="viewer-close" onclick="closeViewer()">✕</button>
+            </div>
+
+            <div class="viewer-tabs">
+                <div class="viewer-tab active" onclick="switchTab('doc', this)">
+                    📄 Document
+                </div>
+                <div class="viewer-tab" onclick="switchTab('scores', this)">
+                    🔍 Scores
+                </div>
+                <div class="viewer-tab" onclick="switchTab('input', this)">
+                    📝 Original Input
+                </div>
+            </div>
+
+            <div class="viewer-body">
+
+                <!-- Tab: Document -->
+                <div id="tab-doc">
+                    <div class="viewer-doc" id="viewerDocContent">
+                    </div>
+                </div>
+
+                <!-- Tab: Scores -->
+                <div id="tab-scores" style="display:none">
+                    <div class="viewer-meta">
+                        <div class="meta-box">
+                            <h4>🔍 Critic Scores</h4>
+                            <div class="meta-row">
+                                <span>Executive Summary</span>
+                                <span id="vs1">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Problem Statement</span>
+                                <span id="vs2">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Success Metrics</span>
+                                <span id="vs3">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>User Personas</span>
+                                <span id="vs4">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Functional Reqs</span>
+                                <span id="vs5">—</span>
+                            </div>
+                            <div class="meta-row" style="font-weight:600;margin-top:6px">
+                                <span>Total</span>
+                                <span id="vTotal">— / 10</span>
+                            </div>
+                        </div>
+                        <div class="meta-box">
+                            <h4>📊 Generation Info</h4>
+                            <div class="meta-row">
+                                <span>Status</span>
+                                <span id="vStatus">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Revisions done</span>
+                                <span id="vRevisions">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Generated on</span>
+                                <span id="vDate">—</span>
+                            </div>
+                            <div class="meta-row">
+                                <span>Document length</span>
+                                <span id="vLength">—</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Input -->
+                <div id="tab-input" style="display:none">
+                    <p style="font-size:13px;color:#666;
+                           margin-bottom:12px">
+                        Original input used to generate this document:
+                    </p>
+                    <div class="viewer-input-box" id="viewerInputContent">
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="viewer-footer">
+                <button class="btn-sm btn-dl" onclick="downloadFromViewer()">
+                    ⬇️ Download
+                </button>
+                <button class="btn-sm btn-reuse" onclick="reuseInput()">
+                    🔄 Reuse Input
+                </button>
+                <button class="btn-sm btn-close-sm" onclick="closeViewer()">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const BASE = "http://127.0.0.1:8000";
+        const STORAGE_KEY = "docforge_history";
+        let currentTaskId = null;
+        let pollInterval = null;
+        let currentViewItem = null;
+
+        // ── History helpers ───────────────────────────────────────────
+
+        function getHistory() {
+            try {
+                return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+            } catch { return []; }
+        }
+
+        function saveHistory(history) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
+        }
+
+        function addToHistory(item) {
+            const history = getHistory();
+            history.unshift(item);          // newest first
+            if (history.length > 50) history.pop();  // keep max 50
+            saveHistory(history);
+            renderHistory();
+        }
+
+        function deleteHistoryItem(index) {
+            const history = getHistory();
+            history.splice(index, 1);
+            saveHistory(history);
+            renderHistory();
+        }
+
+        function clearAllHistory() {
+            if (confirm("Delete all history? This cannot be undone.")) {
+                localStorage.removeItem(STORAGE_KEY);
+                renderHistory();
+            }
+        }
+
+        function renderHistory() {
+            const history = getHistory();
+            const list = document.getElementById("historyList");
+            document.getElementById("historyCount").innerText = history.length;
+
+            if (history.length === 0) {
+                list.innerHTML = `
+            <div class="history-empty">
+                <div>📭</div>
+                No history yet.<br>Generate your first document!
+            </div>`;
+                return;
+            }
+
+            list.innerHTML = history.map((item, i) => `
+        <div class="history-item" id="hitem-${i}"
+             onclick="openViewer(${i})">
+            <div class="history-item-title">
+                ${escHtml(item.title)}
+            </div>
+            <div class="history-item-date">
+                🕐 ${item.date}
+            </div>
+            <div class="history-item-preview">
+                ${escHtml(item.preview)}
+            </div>
+            <div class="history-item-footer">
+                <span class="status-pill ${item.status === 'approved' ? 'pill-approved' :
+                    item.status === 'rejected' ? 'pill-rejected' :
+                        'pill-pending'}">
+                    ${item.status === 'approved' ? '✅ Approved' :
+                    item.status === 'rejected' ? '❌ Rejected' :
+                        '⏳ Pending'}
+                </span>
+                <button class="delete-item-btn"
+                        onclick="event.stopPropagation();
+                                 deleteHistoryItem(${i})"
+                        title="Delete">🗑</button>
+            </div>
+        </div>
+    `).join("");
+        }
+
+        function escHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        // ── Viewer ────────────────────────────────────────────────────
+
+        function openViewer(index) {
+            const history = getHistory();
+            const item = history[index];
+            if (!item) return;
+
+            currentViewItem = item;
+
+            // Mark active in sidebar
+            document.querySelectorAll(".history-item")
+                .forEach(el => el.classList.remove("active"));
+            const el = document.getElementById(`hitem-${index}`);
+            if (el) el.classList.add("active");
+
+            // Header
+            document.getElementById("viewerTitle").innerText = item.title;
+            document.getElementById("viewerDate").innerText =
+                "Generated on " + item.date;
+
+            // Document tab
+            document.getElementById("viewerDocContent").innerText =
+                item.document || "No document saved.";
+
+            // Scores tab
+            const sc = item.scores || {};
+            document.getElementById("vs1").innerText =
+                sc.executive_summary !== undefined ? sc.executive_summary + "/2" : "—";
+            document.getElementById("vs2").innerText =
+                sc.problem_statement !== undefined ? sc.problem_statement + "/2" : "—";
+            document.getElementById("vs3").innerText =
+                sc.success_metrics !== undefined ? sc.success_metrics + "/2" : "—";
+            document.getElementById("vs4").innerText =
+                sc.user_personas !== undefined ? sc.user_personas + "/2" : "—";
+            document.getElementById("vs5").innerText =
+                sc.functional_reqs !== undefined ? sc.functional_reqs + "/2" : "—";
+            document.getElementById("vTotal").innerText =
+                (item.total_score !== undefined ? item.total_score : "—") + " / 10";
+
+            // Info tab
+            document.getElementById("vStatus").innerText =
+                item.status || "—";
+            document.getElementById("vRevisions").innerText =
+                item.revisions !== undefined ? item.revisions : "—";
+            document.getElementById("vDate").innerText =
+                item.date || "—";
+            document.getElementById("vLength").innerText =
+                item.document
+                    ? item.document.length + " chars"
+                    : "—";
+
+            // Input tab
+            document.getElementById("viewerInputContent").innerText =
+                item.raw_input || "—";
+
+            // Reset to doc tab
+            switchTab("doc",
+                document.querySelector(".viewer-tab"));
+
+            document.getElementById("historyViewer")
+                .classList.add("open");
+        }
+
+        function closeViewer() {
+            document.getElementById("historyViewer")
+                .classList.remove("open");
+            currentViewItem = null;
+            document.querySelectorAll(".history-item")
+                .forEach(el => el.classList.remove("active"));
+        }
+
+        function switchTab(name, btn) {
+            ["doc", "scores", "input"].forEach(t => {
+                document.getElementById("tab-" + t).style.display =
+                    t === name ? "block" : "none";
+            });
+            document.querySelectorAll(".viewer-tab")
+                .forEach(el => el.classList.remove("active"));
+            if (btn) btn.classList.add("active");
+        }
+
+        function downloadFromViewer() {
+            if (!currentViewItem) return;
+            const blob = new Blob(
+                [currentViewItem.document || ""],
+                { type: "text/plain" }
+            );
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = currentViewItem.title
+                .replace(/[^a-z0-9]/gi, "_")
+                .toLowerCase() + ".txt";
+            a.click();
+        }
+
+        function reuseInput() {
+            if (!currentViewItem) return;
+            document.getElementById("inputText").value =
+                currentViewItem.raw_input || "";
+            closeViewer();
+            document.getElementById("historySidebar")
+                .classList.remove("open");
+            document.getElementById("inputText").focus();
+        }
+
+        // ── Sidebar toggle ────────────────────────────────────────────
+
+        function toggleSidebar() {
+            document.getElementById("historySidebar")
+                .classList.toggle("open");
+        }
+
+        // ── UI helpers ────────────────────────────────────────────────
+
+        function setStatus(msg, type) {
+            const bar = document.getElementById("statusBar");
+            bar.className = "status-bar status-" + type;
+            bar.innerHTML = type === "pending"
+                ? `<div class="spinner"></div> ${msg}`
+                : msg;
+        }
+
+        function resetScores() {
+            ["s1", "s2", "s3", "s4", "s5"].forEach(id => {
+                const el = document.getElementById(id);
+                el.innerText = "—";
+                el.className = "score-badge";
+            });
+            document.getElementById("totalScore").innerText = "— / 10";
+            document.getElementById("revCount").innerText = "0";
+        }
+
+        function updateScores(critic) {
+            const sc = critic.scores || {};
+            const map = [
+                ["executive_summary", "s1"],
+                ["problem_statement", "s2"],
+                ["success_metrics", "s3"],
+                ["user_personas", "s4"],
+                ["functional_reqs", "s5"],
+            ];
+            map.forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                const val = sc[key] !== undefined ? sc[key] : "—";
+                el.innerText = val + "/2";
+                el.className = "score-badge " +
+                    (val >= 2 ? "score-good" : "score-bad");
+            });
+            const tot = critic.total || 0;
+            const el = document.getElementById("totalScore");
+            el.innerText = tot + " / 10";
+            el.className = "score-badge " +
+                (tot >= 7 ? "score-good" : "score-bad");
+        }
+
+        function resetUI() {
+            document.getElementById("inputText").value = "";
+            document.getElementById("docOutput").innerText =
+                "Your generated document will appear here...";
+            document.getElementById("approveSection").style.display = "none";
+            document.getElementById("downloadBtn").style.display = "none";
+            document.getElementById("generateBtn").disabled = false;
+            setStatus("💡 Enter input and click Generate", "idle");
+            resetScores();
+            currentTaskId = null;
+            if (pollInterval) clearInterval(pollInterval);
+        }
+
+        function downloadDoc() {
+            const text = document.getElementById("docOutput").innerText;
+            const blob = new Blob([text], { type: "text/plain" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "generated_prd.txt";
+            a.click();
+        }
+
+        // ── API calls ─────────────────────────────────────────────────
+
+        async function generateDoc() {
+            const input = document.getElementById("inputText")
+                .value.trim();
+            if (!input) {
+                alert("Please enter some input first!");
+                return;
+            }
+
+            document.getElementById("generateBtn").disabled = true;
+            document.getElementById("approveSection").style.display = "none";
+            document.getElementById("downloadBtn").style.display = "none";
+            document.getElementById("docOutput").innerText =
+                "⏳ Generating document... please wait (5-10 mins)";
+            resetScores();
+            setStatus("Sending to AI agents...", "pending");
+
+            try {
+                const res = await fetch(`${BASE}/generate`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ raw_input: input })
+                });
+                const data = await res.json();
+                currentTaskId = data.task_id;
+                setStatus("Writer Agent is drafting...", "pending");
+                pollInterval = setInterval(pollStatus, 30000);
+            } catch (e) {
+                setStatus("❌ Cannot connect. Is uvicorn running?", "error");
+                document.getElementById("generateBtn").disabled = false;
+            }
+        }
+
+        async function pollStatus() {
+            if (!currentTaskId) return;
+            try {
+                const res = await fetch(`${BASE}/status/${currentTaskId}`);
+                const data = await res.json();
+
+                if (data.status === "pending") {
+                    setStatus("AI is working... please wait", "pending");
+
+                } else if (data.status === "awaiting_human") {
+                    clearInterval(pollInterval);
+                    setStatus("✅ Ready! Please approve.", "waiting");
+                    document.getElementById("docOutput").innerText =
+                        data.draft || "";
+                    if (data.critic_output) updateScores(data.critic_output);
+                    document.getElementById("revCount").innerText =
+                        data.revision_count || 0;
+                    document.getElementById("approveSection")
+                        .style.display = "block";
+
+                } else if (data.status === "approved") {
+                    clearInterval(pollInterval);
+                    handleApproved(data);
+
+                } else if (data.status === "error") {
+                    clearInterval(pollInterval);
+                    setStatus("❌ Error: " + data.error, "error");
+                    document.getElementById("generateBtn").disabled = false;
+                }
+            } catch (e) {
+                setStatus("❌ Connection lost.", "error");
+            }
+        }
+
+        async function approveDoc(approved) {
+            if (!currentTaskId) return;
+            try {
+                const res = await fetch(`${BASE}/approve/${currentTaskId}`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        approved: approved,
+                        comment: approved ? "Approved via UI" : "Rejected via UI"
+                    })
+                });
+                const data = await res.json();
+                document.getElementById("approveSection")
+                    .style.display = "none";
+
+                if (approved) {
+                    handleApproved(data);
+                } else {
+                    setStatus("❌ Document rejected.", "error");
+                    document.getElementById("generateBtn").disabled = false;
+                    saveToHistory(data, "rejected");
+                }
+            } catch (e) {
+                setStatus("❌ Approval failed.", "error");
+            }
+        }
+
+        function handleApproved(data) {
+            setStatus("🎉 Approved! Final document ready.", "approved");
+            const doc = data.final_document || data.draft || "";
+            document.getElementById("docOutput").innerText = doc;
+            document.getElementById("downloadBtn").style.display = "inline-block";
+            document.getElementById("generateBtn").disabled = false;
+            if (data.critic_output) updateScores(data.critic_output);
+            document.getElementById("revCount").innerText =
+                data.revision_count || 0;
+            saveToHistory(data, "approved");
+        }
+
+        function saveToHistory(data, status) {
+            const input = document.getElementById("inputText")
+                .value.trim();
+            const doc = data.final_document || data.draft || "";
+            const critic = data.critic_output || {};
+
+            // Make a short title from first line of input
+            const firstLine = input.split("\n")[0].trim();
+            const title = firstLine.length > 50
+                ? firstLine.substring(0, 50) + "..."
+                : firstLine || "Untitled Document";
+
+            // Preview from document
+            const preview = doc.replace(/#+/g, "")
+                .replace(/\n/g, " ")
+                .trim()
+                .substring(0, 100) + "...";
+
+            const now = new Date();
+            const date = now.toLocaleDateString("en-IN", {
+                day: "2-digit",
+                month: "short",
+                year: "numeric"
+            }) + " " + now.toLocaleTimeString("en-IN", {
+                hour: "2-digit",
+                minute: "2-digit"
+            });
+
+            addToHistory({
+                title,
+                date,
+                preview,
+                document: doc,
+                raw_input: input,
+                status,
+                scores: critic.scores || {},
+                total_score: critic.total || 0,
+                revisions: data.revision_count || 0,
+                task_id: currentTaskId
+            });
+        }
+
+        // Init
+        renderHistory();
+    </script>
+</body>
+</html>
